@@ -4,6 +4,7 @@
 set -euo pipefail
 cd /opt/family-tax-tracker
 git pull --ff-only
+command -v tesseract >/dev/null || apt-get install -y tesseract-ocr tesseract-ocr-eng poppler-utils
 npm ci --omit=dev --no-audit --no-fund
 cp deploy/family-tax-tracker.service deploy/family-tax-backup.service deploy/family-tax-backup.timer /etc/systemd/system/
 systemctl daemon-reload

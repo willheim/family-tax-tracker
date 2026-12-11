@@ -7,7 +7,7 @@ import { ZipArchive } from 'archiver';
 import { config } from './config.js';
 import { db, getSetting, setSetting, allSettings, SETTING_KEYS } from './db.js';
 import { CATEGORIES, CAR_TYPES, HEALTH, claimable, mileageTotals, t777Numbers, buildSummary, buildT777, round2 } from './tax.js';
-import { readReceipt, receiptReaderReady } from './receipts.js';
+import { readReceipt, receiptReaderReady, receiptReaderName } from './receipts.js';
 import { geocode, legKm, setLegKm, forgetLegs, mapProvider } from './maps.js';
 import { pushReady, saveSubscription, sendToAll, startReminders } from './push.js';
 
@@ -151,7 +151,7 @@ api.get('/state', asyncH(async (req, res) => {
     mileage: { businessKm: m.businessKm, totalKm: m.totalKm, totalIsFinal: m.totalIsFinal, pct: m.pct, odo: m.odo, daysLogged: m.daysLogged },
     trips: m.trips,
     places: db.prepare('SELECT * FROM places WHERE archived = 0 ORDER BY sort, id').all().map((p) => ({ ...p, work: Boolean(p.work) })),
-    features: { receiptReading: receiptReaderReady(), maps: mapProvider(), push: pushReady(), pushKey: config.vapidPublic },
+    features: { receiptReading: receiptReaderReady(), receiptReader: receiptReaderName(), maps: mapProvider(), push: pushReady(), pushKey: config.vapidPublic },
     version: config.version
   });
 }));

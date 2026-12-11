@@ -16,7 +16,7 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y nodejs
 fi
-apt-get install -y build-essential python3 rclone >/dev/null 2>&1 || true
+apt-get install -y build-essential python3 rclone tesseract-ocr tesseract-ocr-eng poppler-utils >/dev/null 2>&1 || true
 node -v
 
 say "Creating the app user and folders"

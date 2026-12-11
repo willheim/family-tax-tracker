@@ -1,5 +1,8 @@
-// Reads a receipt photo or PDF with Claude and returns the fields to confirm.
+// Reads a receipt photo or PDF and returns the fields to confirm.
+// Default: Tesseract on the server (free, like TripJournal). If ANTHROPIC_API_KEY
+// is set and RECEIPT_READER is not "tesseract", Claude is used instead.
 import fs from 'node:fs';
+import { readWithTesseract, tesseractAvailable } from './ocr.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -25,10 +28,18 @@ phone (cell phone plan bill), tuition (T2202 slip or tuition receipt). Use "unkn
 Use null for anything you cannot read. Amounts are plain numbers without $.`;
 
 let client = null;
-export const receiptReaderReady = () => Boolean(config.anthropicKey);
+const useClaude = () => Boolean(config.anthropicKey) && config.receiptReader !== 'tesseract';
+let tessOk = false;
+tesseractAvailable().then((v) => { tessOk = v; });
+export const receiptReaderReady = () => useClaude() || tessOk;
+export const receiptReaderName = () => (useClaude() ? 'claude' : tessOk ? 'tesseract' : 'none');
 
 export async function readReceipt(filePath, mime) {
-  if (!config.anthropicKey) throw new Error('Receipt reading is off: no ANTHROPIC_API_KEY in the settings file.');
+  if (!useClaude()) return readWithTesseract(filePath, mime);
+  return readWithClaude(filePath, mime);
+}
+
+async function readWithClaude(filePath, mime) {
   client ??= new Anthropic({ apiKey: config.anthropicKey });
   const data = fs.readFileSync(filePath).toString('base64');
   const block = mime === 'application/pdf'

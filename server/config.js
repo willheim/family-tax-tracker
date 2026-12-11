@@ -18,6 +18,7 @@ export const config = {
   timezone: process.env.TZ_NAME || 'America/Toronto',
   salesTaxRate: Number(process.env.SALES_TAX_RATE || 0.13),
   anthropicKey: process.env.ANTHROPIC_API_KEY || '',
+  receiptReader: (process.env.RECEIPT_READER || 'auto').toLowerCase(),
   receiptModel: process.env.RECEIPT_MODEL || 'claude-opus-5-5',
   orsKey: process.env.ORS_API_KEY || '',
   googleMapsKey: process.env.GOOGLE_MAPS_API_KEY || '',
@@ -26,7 +27,7 @@ export const config = {
   vapidSubject: process.env.VAPID_SUBJECT || 'mailto:admin@localhost',
   // Comma-separated Tailscale logins allowed in (empty = anyone on the tailnet).
   allowedUsers: (process.env.ALLOWED_TAILSCALE_USERS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
-  version: '1.0.0'
+  version: '1.0.1'
 };
 
 fs.mkdirSync(config.filesDir, { recursive: true });

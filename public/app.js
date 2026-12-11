@@ -473,7 +473,7 @@ function renderSheet() {
     const ps = sh.people || people();
     html = sheetFrame('Settings', `<div class="sec">Family names</div><div class="form">${ps.map((p, i) => fld(['Mom', 'Dad', 'Daughter', 'Son'][i] || 'Person', 'p' + i, p.name)).join('')}</div>
       <div class="sec">Whose car and T777</div><div class="grid4">${ps.map((p) => `<button class="pick ${(sh.driver ?? driver()) === p.id ? 'on' : ''}" style="min-height:44px;font-size:14px" data-act="setDriver" data-arg="${p.id}">${esc(p.name)}</button>`).join('')}</div>
-      <div class="note small">Receipt reading: ${d.features.receiptReading ? 'on' : 'off (add the Anthropic key on the server)'}<br>Map distances: ${d.features.maps === 'none' ? 'off (km typed in by hand)' : d.features.maps}<br>Push reminders: ${d.features.push ? 'ready' : 'off (VAPID keys missing on the server)'}</div>`, { save: true });
+      <div class="note small">Receipt reading: ${d.features.receiptReading ? 'on (' + d.features.receiptReader + ')' : 'off (install tesseract-ocr on the server)'}<br>Map distances: ${d.features.maps === 'none' ? 'off (km typed in by hand)' : d.features.maps}<br>Push reminders: ${d.features.push ? 'ready' : 'off (VAPID keys missing on the server)'}</div>`, { save: true });
   }
   el.innerHTML = html;
 }
