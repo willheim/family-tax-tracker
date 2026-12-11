@@ -10,9 +10,10 @@ export async function geocode(address) {
   if (!address) return null;
   try {
     if (config.orsKey) {
-      const u = new URL('https://api.openrouteservice.org/geocode/search');
+      // openrouteservice moved to api.heigit.org (HeiGIT); same keys.
+      const u = new URL('https://api.heigit.org/pelias/v1/search');
       u.search = new URLSearchParams({ api_key: config.orsKey, text: address, size: '1', 'boundary.country': 'CA' });
-      const j = await (await fetch(u)).json();
+      const j = await (await fetch(u, { headers: { Authorization: config.orsKey } })).json();
       const c = j.features?.[0]?.geometry?.coordinates;
       return c ? { lon: c[0], lat: c[1] } : null;
     }
@@ -32,7 +33,7 @@ export async function geocode(address) {
 async function drivingKm(a, b) {
   try {
     if (config.orsKey) {
-      const r = await fetch('https://api.openrouteservice.org/v2/directions/driving-car', {
+      const r = await fetch('https://api.heigit.org/openrouteservice/v2/directions/driving-car', {
         method: 'POST',
         headers: { Authorization: config.orsKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({ coordinates: [[a.lon, a.lat], [b.lon, b.lat]] })

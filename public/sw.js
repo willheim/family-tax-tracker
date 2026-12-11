@@ -1,5 +1,5 @@
 // Service worker: keeps the app shell for offline use and shows push reminders.
-const CACHE = 'ftt-v1.0.1';
+const CACHE = 'ftt-v1.0.2';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/outbox.js', '/manifest.webmanifest',
   '/icons/family.svg', '/icons/favicon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 

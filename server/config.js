@@ -27,7 +27,7 @@ export const config = {
   vapidSubject: process.env.VAPID_SUBJECT || 'mailto:admin@localhost',
   // Comma-separated Tailscale logins allowed in (empty = anyone on the tailnet).
   allowedUsers: (process.env.ALLOWED_TAILSCALE_USERS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
-  version: '1.0.1'
+  version: '1.0.2'
 };
 
 fs.mkdirSync(config.filesDir, { recursive: true });
