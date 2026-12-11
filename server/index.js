@@ -387,8 +387,87 @@ api.get('/export.zip', asyncH(async (req, res) => {
   }
   const summary = await reportText(year, 'summary', who);
   zip.append(summary.text, { name: `summary-${year}.txt` });
-  if (who === 'all' || who === getSetting('driver')) zip.append((await reportText(year, 't777')).text, { name: `T777-worksheet-${year}.txt` });
+  if (who === 'all' || who === getSetting('driver')) {
+    zip.append((await reportText(year, 't777')).text, { name: `T777-worksheet-${year}.txt` });
+    const log = await driverLog(year);
+    zip.append(driverLogText(log), { name: `driver-log-${year}.txt` });
+    zip.append('\ufeff' + driverLogCsv(log), { name: `driver-log-${year}.csv` });
+  }
   await zip.finalize();
+}));
+
+// ---------- Driver's log (mileage logbook) ----------
+async function driverLog(year) {
+  const settings = allSettings();
+  const driverName = settings.people.find((p) => p.id === settings.driver)?.name || settings.driver;
+  const days = db.prepare(`SELECT * FROM days WHERE date LIKE ? ORDER BY date`).all(`${year}-%`);
+  const rows = [];
+  for (const d of days) {
+    for (const l of await legsForDay(d)) rows.push({ date: d.date, from: l.fromName, to: l.toName, purpose: l.work ? `Work: ${l.to === 'home' ? 'return home' : l.toName}` : 'Personal', km: l.km, work: l.work, kind: 'Daily stops' });
+  }
+  const trips = db.prepare(`SELECT * FROM trips WHERE date LIKE ? ORDER BY date`).all(`${year}-%`);
+  for (const t of trips) rows.push({ date: t.date, from: 'Home', to: t.name, purpose: (t.work ? 'Work: ' : 'Personal: ') + (t.reason || t.name), km: t.km, work: Boolean(t.work), kind: 'Special trip (round trip)' });
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  const m = await yearMileage(year);
+  return { year, driverName, car: settings.car, rows, m };
+}
+
+function driverLogText({ year, driverName, car, rows, m }) {
+  const pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, n);
+  const padL = (s, n) => (' '.repeat(n) + String(s)).slice(-n);
+  const km = (n) => Math.round(n * 10) / 10;
+  const L = [];
+  L.push(`DRIVER'S LOG (MOTOR VEHICLE LOGBOOK): ${year}`);
+  L.push(`Driver: ${driverName}`);
+  L.push(`Vehicle: ${car.description || '[DESCRIBE CAR]'}${car.leaseStart ? ` (leased from ${car.leaseStart})` : ''}`);
+  L.push(`Generated ${new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: config.timezone })}`);
+  L.push('');
+  L.push('ODOMETER');
+  L.push(`  Jan 1, ${year}:   ${m.odo.start != null ? m.odo.start.toLocaleString('en-CA') + ' km' : '[ADD READING]'}`);
+  L.push(`  Dec 31, ${year}:  ${m.odo.end != null ? m.odo.end.toLocaleString('en-CA') + ' km' : '[ADD READING]'}`);
+  L.push(`  Total driven:     ${m.totalKm != null ? m.totalKm.toLocaleString('en-CA') + ' km' + (m.totalIsFinal ? '' : ' (so far)') : '[NEEDS BOTH READINGS]'}`);
+  L.push('');
+  L.push('DRIVING LOG');
+  L.push(pad('Date', 11) + pad('From', 18) + pad('To', 18) + padL('Km', 7) + '  Use');
+  let cur = '';
+  for (const r of rows) {
+    const note = r.kind.startsWith('Special') ? ` (round trip${r.purpose.replace(/^(Work|Personal): /, '') !== r.to ? ': ' + r.purpose.replace(/^(Work|Personal): /, '') : ''})` : '';
+    L.push(pad(r.date === cur ? '' : r.date, 11) + pad(r.from, 17) + ' ' + pad(r.to, 17) + ' ' + padL(km(r.km), 7) + '  ' + (r.work ? 'Work' : 'Personal') + note);
+    cur = r.date;
+  }
+  const work = rows.filter((x) => x.work).reduce((a, r) => a + r.km, 0);
+  const pers = rows.filter((x) => !x.work).reduce((a, r) => a + r.km, 0);
+  L.push('');
+  L.push('SUMMARY');
+  L.push(`  Work km logged:            ${km(work).toLocaleString('en-CA')}`);
+  L.push(`  Personal km logged:        ${km(pers).toLocaleString('en-CA')}`);
+  if (m.totalKm != null) L.push(`  Personal km not logged:    ${Math.max(0, km(m.totalKm - work - pers)).toLocaleString('en-CA')} (treated as personal)`);
+  L.push(`  Work use:                  ${m.totalKm ? (m.pct * 100).toFixed(1) + '%' : '[NEEDS ODOMETER]'}`);
+  L.push(`  Days with stops logged:    ${new Set(rows.filter((r) => r.kind === 'Daily stops').map((r) => r.date)).size}`);
+  L.push('');
+  L.push('Work km come from the daily stop log (each leg counted once, by');
+  L.push('driving distance between saved places) and special work trips.');
+  L.push('Anything not logged is counted as personal. Ask your accountant');
+  L.push('whether the first drive from home each day counts as commuting.');
+  return L.join('\n');
+}
+
+function driverLogCsv({ rows }) {
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const out = ['Date,From,To,Purpose,Km,Work or personal,Type'];
+  for (const r of rows) out.push([r.date, r.from, r.to, r.purpose, Math.round(r.km * 10) / 10, r.work ? 'Work' : 'Personal', r.kind].map(q).join(','));
+  return out.join('\r\n');
+}
+
+api.get('/driver-log.txt', asyncH(async (req, res) => {
+  const log = await driverLog(yearOf(req));
+  res.type('text/plain; charset=utf-8');
+  if (req.query.download) res.attachment(`driver-log-${log.year}.txt`);
+  res.send(driverLogText(log));
+}));
+api.get('/driver-log.csv', asyncH(async (req, res) => {
+  const log = await driverLog(yearOf(req));
+  res.type('text/csv; charset=utf-8').attachment(`driver-log-${log.year}.csv`).send('\ufeff' + driverLogCsv(log));
 }));
 
 // ---------- Push ----------

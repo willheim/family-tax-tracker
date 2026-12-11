@@ -1,6 +1,6 @@
 {
   "name": "family-tax-tracker",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Private family app for tracking Canadian tax-deductible expenses, mileage and the T777.",
   "type": "module",

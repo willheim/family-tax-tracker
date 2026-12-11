@@ -334,6 +334,7 @@ function viewMileage() {
       <span class="tag" style="width:auto;padding:4px 10px;${t.work ? 'background:var(--teal-l);color:var(--teal-d)' : 'background:#EFEFEA;color:#3F464C'}">${t.work ? 'Work' : 'Personal'}</span></button>`).join('') || '<div class="small muted" style="padding:8px 0">One-off drives like an event downtown go here.</div>'}
   </div>
   <div class="small muted center">Work km this year: <b>${kmf(d.mileage.businessKm)}</b>${d.mileage.totalKm ? ` of ${kmf(d.mileage.totalKm)} (${Math.round(d.mileage.pct * 100)}%)` : ''}</div>
+  ${driverLogButtons(y)}
   </div>`;
 }
 
@@ -341,6 +342,12 @@ async function saveOdometerPhoto(kind, raw) {
   const file = await prepareImage(raw);
   S.sheet = { ...S.sheet, photo: file, photoUrl: URL.createObjectURL(file) };
   renderSheet();
+}
+
+function driverLogButtons(y) {
+  return `<div class="card" style="gap:8px"><span class="b">Driver's log for ${y}</span><span class="tiny muted">The mileage logbook for the accountant or CRA: each day's drives with date, from, to and km, marked work or personal, plus the Jan 1 and Dec 31 odometer readings and the work %.</span>
+    <div class="grid2"><a class="btn outline" style="text-decoration:none;font-size:15px" href="/api/driver-log.txt?year=${y}&download=1" download>Text (.txt)</a>
+    <a class="btn outline" style="text-decoration:none;font-size:15px" href="/api/driver-log.csv?year=${y}" download>Spreadsheet (.csv)</a></div></div>`;
 }
 
 // ---------- Report ----------
@@ -368,6 +375,7 @@ function viewReport() {
     : `<div class="chips">${[{ id: 'all', name: 'All' }, ...people()].map((p) => `<button class="chip ${S.rFilter === p.id ? 'on' : ''}" data-act="rFilter" data-arg="${p.id}">${esc(p.name)}</button>`).join('')}</div>
     <a class="btn outline" style="text-decoration:none" href="/api/export.zip?year=${y}&person=${S.rFilter}" download>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download ${count} receipt${count === 1 ? '' : 's'} (.zip)</a>`}
+  ${t777 ? driverLogButtons(y) : ''}
   <textarea class="report" id="reportText" spellcheck="false" aria-label="Report text">${esc(S.report?.key === q ? S.report.text : 'Loading…')}</textarea>
   <div class="grid2"><button class="btn primary" data-act="copyReport">Copy text</button><button class="btn" data-act="shareReport">Share…</button></div>
   <button class="link" data-act="openSettings">Family and app settings</button>
