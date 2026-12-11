@@ -1,0 +1,22 @@
+[Unit]
+Description=Family Tax Tracker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=taxapp
+Group=taxapp
+WorkingDirectory=/opt/family-tax-tracker
+EnvironmentFile=/etc/family-tax-tracker.env
+Environment=ENV_FILE=/nonexistent
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/family-tax-tracker
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

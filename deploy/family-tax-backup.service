@@ -1,0 +1,7 @@
+[Unit]
+Description=Family Tax Tracker nightly backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/family-tax-tracker.env
+ExecStart=/opt/family-tax-tracker/deploy/backup.sh
